@@ -68,7 +68,33 @@ ardından yazılı bir yorum gelir.
 
 ### Ödev 2: Önerilen çözüm
 
-_Eklenecek._
+Notebook: `assignment2_solution.ipynb`. Doğrulama Ödev 1 ile aynıdır (aynı holdout bölünmesi ve
+5 katlı `GroupKFold`), böylece tüm skorlar baseline'larla doğrudan karşılaştırılabilir.
+
+**1. Hata analizi.** Gömme baseline'ının hatalarını kırılımlara ayırdık:
+- En zor etiketler train'de **en sık** geçenler. 5 veya daha fazla kez geçen etiketlerde MAP@25 0,086, hiç görülmemişlerde 0,191. Bu etiketlerin adları kısa ve genel ("Rounds down instead of up" gibi) ve ortalama 7,4 farklı construct'ta kullanılıyorlar.
+- Konular arasındaki fark büyük (MAP@25 0,017 ile 0,330 arası). Sorgu uzunluğuyla skor arasında ise tutarlı bir ilişki yok.
+- TF-IDF, gömmenin kaçırdığı 63 satırı buluyor. Satırların %47'sinde ise iki model de doğru etiketi bulamıyor.
+
+**2. Sorgu zenginleştirme.** `to_long(..., with_context=True)` sorgunun başına konu (`SubjectName`)
+ve construct (`ConstructName`) adlarını ekler. Varsayılan değer Ödev 1 davranışını korur.
+
+**3. Hibrit model.** `HybridBaseline`, gömme ve TF-IDF skorlarını satır bazında z-skoruna çevirip
+ağırlıklı toplar: `alpha · gömme + (1 − alpha) · TF-IDF`. `alpha=0.9` yalnızca train
+içindeki bir iç doğrulama bölünmesinde seçildi; doğrulama seti seçimde kullanılmadı.
+
+| Model | Doğrulama MAP@25 | Görülen / görülmeyen | 5 katlı ortalama |
+|---|---|---|---|
+| Cümle gömmesi (Ödev 1) | 0,154 | 0,141 / 0,191 | 0,151 ± 0,014 |
+| Gömme + context | 0,173 | 0,164 / 0,197 | 0,173 ± 0,009 |
+| **Hibrit (alpha=0,9) + context** | **0,196** | 0,197 / 0,195 | **0,192 ± 0,008** |
+
+Hiçbir eğitim yapmadan Ödev 1'in en iyi skoru 0,154'ten 0,196'ya çıktı. 5 katlı değerlendirmede
+ardışık adımlar arasındaki fark, katlar arasındaki standart sapmadan büyük. 5 kat değerleri Ödev 2
+notebook'unda aynı katlar üzerinde yeniden hesaplandı. Ortalama Ödev 1 ile aynı, standart sapma ise
+farklı ortamda oluşan kat bölünmesi nedeniyle biraz farklı (0,011 yerine 0,014).
+
+**4. Gömme modelinin ince ayarı.** _Eklenecek (bölüm 4-7)._
 
 ## Sonuçlar
 
@@ -115,7 +141,7 @@ Doğrulama: 374 soru, 867 yanlış şık; bunların 224'ünün (%25,8) etiketi e
 
 1. Kaggle'da yarışma kurallarını kabul edin.
 2. Colab'da **Secrets** paneline `KAGGLE_USERNAME` ve `KAGGLE_KEY` ekleyin.
-3. `assignment1_eda_baseline.ipynb` dosyasını Colab'da açıp tüm hücreleri çalıştırın. Notebook repoyu klonlar, paketleri kurar ve veriyi indirir.
+3. `assignment1_eda_baseline.ipynb` veya `assignment2_solution.ipynb` dosyasını Colab'da açıp tüm hücreleri çalıştırın. Notebook repoyu klonlar, paketleri kurar ve veriyi indirir.
 
 ### Yerel
 
@@ -135,12 +161,13 @@ GROUP23_CENG313/
 ├── requirements.txt
 ├── .gitignore
 ├── assignment1_eda_baseline.ipynb   Ödev 1: keşifsel veri analizi ve baseline
-├── assignment2_solution.ipynb       Ödev 2: önerilen çözüm (eklenecek)
+├── assignment2_solution.ipynb       Ödev 2: hata analizi, sorgu zenginleştirme, hibrit model, ince ayar
 ├── src/
 │   ├── __init__.py
-│   ├── data.py                      Veri yükleme ve ön işleme
-│   ├── models.py                    Popülerlik, TF-IDF ve cümle gömmesi baseline'ları
-│   └── utils.py                     Veri kalitesi, EDA grafikleri, MAP@25, doğrulama ayrımı, submission
+│   ├── data.py                      Veri yükleme ve ön işleme (with_context dahil)
+│   ├── models.py                    Popülerlik, TF-IDF, cümle gömmesi ve hibrit model
+│   ├── finetune.py                  Cümle gömmesi modelinin ince ayarı
+│   └── utils.py                     Veri kalitesi, EDA ve hata analizi grafikleri, MAP@25, doğrulama ayrımı, submission
 ├── data/                            Commit edilmez
 └── submissions/                     Kaggle skor ekran görüntüleri
 ```
@@ -154,6 +181,8 @@ GROUP23_CENG313/
 | 2026-11-12 | Koray CİHAN | MAP@25 metriği, `QuestionId`'ye göre gruplu doğrulama ve submission yazıcı (`src/utils.py`) |
 | 2026-11-12 | Koray CİHAN | TF-IDF ve cümle gömmesi baseline'ları (`src/models.py`); notebook 5.2: üç modelin karşılaştırması, görülen/görülmeyen skorlar, 5 katlı doğrulama ve örnek tahminler |
 | 2026-11-12 | Koray CİHAN | Kaggle late submission (private 0,14806); README ve notebook 6. bölüm skorlarla güncellendi |
+| 2026-12-16 | Koray CİHAN | Cümle gömmesi ince ayar modülü (`src/finetune.py`) |
+| 2026-12-16 | İbrahim BETBAŞI | Ödev 2 notebook'u, bölüm 0-3: hata analizi, `with_context` sorgu zenginleştirme, `HybridBaseline` ve ablation (holdout + 5 kat) |
 
 ## Kaggle gönderim geçmişi
 
