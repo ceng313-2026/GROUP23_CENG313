@@ -73,9 +73,26 @@ def clean_text(value: object) -> str:
     return " ".join(str(value).split())
 
 
-def build_query_text(question: object, correct: object, incorrect: object) -> str:
-    """Soruyu, doğru cevabı ve bir yanlış cevabı tek metinde birleştirir."""
+def build_query_text(
+    question: object,
+    correct: object,
+    incorrect: object,
+    subject: object = None,
+    construct: object = None,
+) -> str:
+    """Soruyu, doğru cevabı ve bir yanlış cevabı tek metinde birleştirir.
+
+    ``subject`` veya ``construct`` verilirse metnin başına konu (SubjectName)
+    ve ölçülen beceri (ConstructName) satırları eklenir. İkisi de verilmezse
+    çıktı Ödev 1'deki formatla birebir aynıdır.
+    """
+    context = ""
+    if subject is not None:
+        context += f"Subject: {clean_text(subject)}\n"
+    if construct is not None:
+        context += f"Construct: {clean_text(construct)}\n"
     return (
+        f"{context}"
         f"Question: {clean_text(question)}\n"
         f"Correct answer: {clean_text(correct)}\n"
         f"Incorrect answer: {clean_text(incorrect)}"
@@ -86,11 +103,14 @@ def to_long(
     questions: pd.DataFrame,
     drop_unlabeled: bool = True,
     keep_columns: Iterable[str] = (),
+    with_context: bool = False,
 ) -> pd.DataFrame:
     """Soru başına bir satırı, yanlış şık başına bir satıra çevirir.
 
     Doğru şık her zaman çıkarılır. ``keep_columns`` ile soruya ait ek sütunlar
     (ör. ``SubjectName``) dört standart sütunun yanına kopyalanır.
+    ``with_context=True`` olduğunda QueryText'in başına SubjectName ve
+    ConstructName eklenir (Ödev 2). Varsayılan ``False`` Ödev 1 davranışıdır.
     Etiket içermeyen test verisinde ``drop_unlabeled`` etkisizdir.
     """
     extra_columns = list(keep_columns)
@@ -116,6 +136,8 @@ def to_long(
                         question["QuestionText"],
                         correct_text,
                         question[f"Answer{option}Text"],
+                        subject=question["SubjectName"] if with_context else None,
+                        construct=question["ConstructName"] if with_context else None,
                     ),
                     "MisconceptionId": (
                         question[f"Misconception{option}Id"] if has_labels else pd.NA
@@ -138,6 +160,11 @@ def load_long(
     data_dir: str | Path,
     split: str = "train",
     drop_unlabeled: bool = True,
+    with_context: bool = False,
 ) -> pd.DataFrame:
     """Bir veri bölümünü, modellere hazır şekilde yanlış şık başına bir satır olarak yükler."""
-    return to_long(load_questions(data_dir, split), drop_unlabeled=drop_unlabeled)
+    return to_long(
+        load_questions(data_dir, split),
+        drop_unlabeled=drop_unlabeled,
+        with_context=with_context,
+    )
