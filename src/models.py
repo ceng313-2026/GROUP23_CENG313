@@ -147,3 +147,77 @@ class EmbeddingCosineBaseline:
         scores = self._encode(queries) @ self.candidate_embeddings_.T
         top_indices = np.argsort(-scores, axis=1)[:, : self.k]
         return [self.candidate_ids_[row_idx].tolist() for row_idx in top_indices]
+
+
+def _row_standardize(scores: np.ndarray) -> np.ndarray:
+    """Her satırı kendi ortalama ve standart sapmasıyla ölçekler (z-skoru).
+
+    TF-IDF ve gömme benzerlikleri farklı aralıklarda olduğu için toplanmadan
+    önce aynı ölçeğe getirilir.
+    """
+    mean = scores.mean(axis=1, keepdims=True)
+    std = scores.std(axis=1, keepdims=True)
+    return (scores - mean) / np.where(std == 0, 1.0, std)
+
+
+class HybridBaseline:
+    """TF-IDF ve cümle gömmesi skorlarını ağırlıklı toplayarak sıralar.
+
+    skor = alpha * z(gömme) + (1 - alpha) * z(TF-IDF)
+
+    alpha=1 saf gömme, alpha=0 saf TF-IDF modelidir. Gömme modeli olarak
+    ince ayarlı bir modelin klasörü de verilebilir.
+    """
+
+    def __init__(
+        self,
+        alpha: float = 0.7,
+        k: int = 25,
+        model_name_or_path: str = "sentence-transformers/all-MiniLM-L6-v2",
+        batch_size: int = 64,
+        device: str | None = None,
+    ) -> None:
+        self.alpha = alpha
+        self.k = k
+        self.tfidf = TfidfCosineBaseline(k=k)
+        self.embedding = EmbeddingCosineBaseline(
+            model_name_or_path=model_name_or_path,
+            k=k,
+            batch_size=batch_size,
+            device=device,
+        )
+        self.candidate_ids_: np.ndarray | None = None
+
+    def fit(
+        self,
+        misconceptions: pd.DataFrame,
+        train_df: pd.DataFrame | None = None,
+    ) -> "HybridBaseline":
+        self.tfidf.fit(misconceptions, train_df)
+        self.embedding.fit(misconceptions)
+        self.candidate_ids_ = misconceptions["MisconceptionId"].astype(int).to_numpy()
+        return self
+
+    def component_scores(self, df: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
+        """(TF-IDF, gömme) skor matrislerini satır bazında ölçeklenmiş halde döndürür."""
+        if self.candidate_ids_ is None:
+            raise RuntimeError("Önce fit() çağrılmalı.")
+        queries = df["QueryText"].fillna("").astype(str).tolist()
+        tfidf_scores = cosine_similarity(
+            self.tfidf.vectorizer_.transform(queries), self.tfidf.candidate_matrix_
+        )
+        emb_scores = (
+            self.embedding._encode(queries) @ self.embedding.candidate_embeddings_.T
+        )
+        return _row_standardize(tfidf_scores), _row_standardize(emb_scores)
+
+    def rank(
+        self, tfidf_scores: np.ndarray, emb_scores: np.ndarray, alpha: float
+    ) -> list[list[int]]:
+        """Hazır skor matrislerinden verilen alpha ile ilk k adayı seçer."""
+        combined = alpha * emb_scores + (1 - alpha) * tfidf_scores
+        top_indices = np.argsort(-combined, axis=1)[:, : self.k]
+        return [self.candidate_ids_[row_idx].tolist() for row_idx in top_indices]
+
+    def predict(self, df: pd.DataFrame) -> list[list[int]]:
+        return self.rank(*self.component_scores(df), alpha=self.alpha)
