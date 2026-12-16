@@ -377,6 +377,36 @@ def plot_cumulative_share(counts: pd.Series, title: str) -> plt.Axes:
     return ax
 
 
+def plot_line(
+    x: Sequence[float],
+    y: Sequence[float],
+    title: str,
+    xlabel: str,
+    ylabel: str,
+    mark_best: bool = True,
+) -> plt.Axes:
+    """Tek seri çizgi grafiği; istenirse en yüksek nokta işaretlenir."""
+    _, ax = plt.subplots(figsize=(9, 3.4))
+    ax.plot(x, y, color=SERIES_COLOR, linewidth=2, marker="o", markersize=4)
+    if mark_best:
+        best = int(np.argmax(y))
+        ax.annotate(
+            f"en iyi: {x[best]:g} → {y[best]:.3f}",
+            xy=(x[best], y[best]),
+            xytext=(-10, 10),
+            textcoords="offset points",
+            ha="right",
+            color=TEXT_COLOR,
+            fontsize=9,
+        )
+    ax.set_xlabel(xlabel)
+    ax.set_ylabel(ylabel)
+    ax.set_title(title)
+    plt.tight_layout()
+    plt.show()
+    return ax
+
+
 # --------------------------------------------------------------------------
 # Değerlendirme ve submission
 # --------------------------------------------------------------------------
@@ -461,6 +491,79 @@ def evaluate_predictions(
         "n_seen": int(is_seen.sum()),
         "n_unseen": int((~is_seen).sum()),
     }
+
+
+# --------------------------------------------------------------------------
+# Hata analizi (Ödev 2)
+# --------------------------------------------------------------------------
+
+
+def true_label_rank(
+    y_true: Iterable[int], y_pred: Iterable[Sequence[int]]
+) -> np.ndarray:
+    """Doğru etiketin tahmin listesindeki sırası (1'den başlar); listede yoksa NaN."""
+    ranks = []
+    for target, preds in zip(y_true, y_pred):
+        preds = [int(p) for p in preds]
+        ranks.append(preds.index(int(target)) + 1 if int(target) in preds else np.nan)
+    return np.asarray(ranks, dtype=float)
+
+
+def score_by_group(
+    val_df: pd.DataFrame,
+    y_pred: Sequence[Sequence[int]],
+    groups: pd.Series | np.ndarray,
+    k: int = 25,
+) -> pd.DataFrame:
+    """Her grup için satır sayısı, MAP@k ve Hit@k tablosu döndürür.
+
+    Satırın skoru doğru etiket listedeyse 1/sıra, değilse 0'dır; grubun
+    MAP@k değeri bu skorların ortalamasıdır.
+    """
+    ranks = true_label_rank(val_df["MisconceptionId"], [p[:k] for p in y_pred])
+    frame = pd.DataFrame(
+        {
+            "grup": np.asarray(groups),
+            "skor": np.where(np.isnan(ranks), 0.0, 1.0 / np.nan_to_num(ranks, nan=1.0)),
+            "isabet": ~np.isnan(ranks),
+        }
+    )
+    table = frame.groupby("grup", observed=True).agg(
+        satır=("skor", "size"),
+        **{f"MAP@{k}": ("skor", "mean"), f"Hit@{k}": ("isabet", "mean")},
+    )
+    return table
+
+
+def train_frequency_bins(train_df: pd.DataFrame, val_df: pd.DataFrame) -> pd.Series:
+    """Doğrulama etiketlerini train'de kaç kez görüldüklerine göre gruplar."""
+    counts = train_df["MisconceptionId"].astype(int).value_counts()
+    seen = val_df["MisconceptionId"].astype(int).map(counts).fillna(0).astype(int)
+    return pd.cut(
+        seen,
+        bins=[-1, 0, 1, 4, np.inf],
+        labels=["0 (hiç görülmemiş)", "1", "2-4", "5+"],
+    )
+
+
+def hit_overlap(
+    y_true: Iterable[int],
+    pred_a: Sequence[Sequence[int]],
+    pred_b: Sequence[Sequence[int]],
+    names: tuple[str, str] = ("A", "B"),
+) -> pd.Series:
+    """İki modelin ilk k isabetlerinin kesişimini sayar: ikisi, sadece biri, hiçbiri."""
+    y_true = list(y_true)
+    hit_a = np.array([t in p for t, p in zip(y_true, pred_a)])
+    hit_b = np.array([t in p for t, p in zip(y_true, pred_b)])
+    return pd.Series(
+        {
+            "ikisi de buldu": int((hit_a & hit_b).sum()),
+            f"sadece {names[0]}": int((hit_a & ~hit_b).sum()),
+            f"sadece {names[1]}": int((~hit_a & hit_b).sum()),
+            "ikisi de bulamadı": int((~hit_a & ~hit_b).sum()),
+        }
+    )
 
 
 def write_submission(
