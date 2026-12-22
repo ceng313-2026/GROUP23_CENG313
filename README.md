@@ -85,19 +85,21 @@ içindeki bir iç doğrulama bölünmesinde seçildi; doğrulama seti seçimde k
 
 | Model | Doğrulama MAP@25 | Görülen / görülmeyen | 5 katlı ortalama |
 |---|---|---|---|
-| Cümle gömmesi (Ödev 1) | 0,154 | 0,141 / 0,191 | 0,151 ± 0,014 |
-| Gömme + context | 0,173 | 0,164 / 0,197 | 0,173 ± 0,009 |
-| **Hibrit (alpha=0,9) + context** | **0,196** | 0,197 / 0,195 | **0,192 ± 0,008** |
+| Cümle gömmesi (Ödev 1) | 0,154 | 0,141 / 0,191 | 0,151 ± 0,007 |
+| Gömme + context | 0,173 | 0,164 / 0,197 | 0,173 ± 0,008 |
+| **Hibrit (alpha=0,9) + context** | **0,196** | 0,196 / 0,195 | **0,192 ± 0,013** |
 | **İnce ayarlı `bge-base-en-v1.5` + context** | **0,309** | 0,304 / 0,324 | **0,301 ± 0,017** |
 
 Hiçbir eğitim yapmadan Ödev 1'in en iyi skoru 0,154'ten 0,196'ya çıktı. 5 katlı değerlendirmede
 ardışık adımlar arasındaki fark, katlar arasındaki standart sapmadan büyük. 5 kat değerleri Ödev 2
 notebook'unda aynı katlar üzerinde yeniden hesaplandı. Ortalama Ödev 1 ile aynı, standart sapma ise
-farklı ortamda oluşan kat bölünmesi nedeniyle biraz farklı (0,011 yerine 0,014).
+farklı ortamda oluşan kat bölünmesi nedeniyle farklı (0,011 yerine 0,007).
 
 **4. Gömme modelinin ince ayarı.** `src/finetune.py` ile `BAAI/bge-base-en-v1.5` modeli `with_context=True` sorguları üzerinde `MultipleNegativesRankingLoss` kullanarak (5 epoch, batch size 32, lr `2e-5`) ince ayarlandı. Holdout MAP@25 **0,3090**'a (Hit@25 **%80,4**), 5 katlı ortalama ise **0,3006 ± 0,0166**'ya (Hit@25 **%80,7**) yükseldi. Eğitimde hiç görülmemiş etiketlerde bile 5 katlı ortalama **0,3021** oldu.
 
 **Ödev 2 Kaggle skoru (late submission):** Private MAP@25 **0,25061**, Public MAP@25 **0,27353** (Ödev 1'deki 0,14806'ya göre yaklaşık %69 artış).
+Ödev 1'den farklı olarak private skor 5 katlı ortalamanın (0,301) belirgin biçimde altında kaldı.
+Bunun olası nedenleri notebook'un 8. bölümünde tartışılıyor.
 
 ![Ödev 2 Kaggle late submission skoru](submissions/assignment2_late_submission.png)
 
@@ -156,7 +158,7 @@ cd GROUP23_CENG313
 pip install -r requirements.txt jupyter
 ```
 
-Veriyi `data/` klasörüne koyduktan sonra `assignment1_eda_baseline.ipynb` dosyasını açıp tüm hücreleri çalıştırın. Windows'ta `pip` bulunamazsa `python -m pip ...` ve `python -m notebook assignment1_eda_baseline.ipynb` kullanın. Cümle gömmesi modeli ilk çalıştırmada Hugging Face'ten indirilir (internet gerekir).
+Veriyi `data/` klasörüne koyduktan sonra `assignment1_eda_baseline.ipynb` dosyasını açıp tüm hücreleri çalıştırın. Windows'ta `pip` bulunamazsa `python -m pip ...` ve `python -m notebook assignment1_eda_baseline.ipynb` kullanın. Cümle gömmesi modeli ilk çalıştırmada Hugging Face'ten indirilir (internet gerekir). `assignment2_solution.ipynb` dosyasının 4. bölümündeki ince ayar için GPU gerekir; Colab'da **Runtime → Change runtime type → GPU** seçin.
 
 ## Repo yapısı
 
@@ -189,6 +191,7 @@ GROUP23_CENG313/
 | 2026-12-16 | Koray CİHAN | Cümle gömmesi ince ayar modülü (`src/finetune.py`) |
 | 2026-12-16 | İbrahim BETBAŞI | Ödev 2 notebook'u, bölüm 0-3: hata analizi, `with_context` sorgu zenginleştirme, `HybridBaseline` ve ablation (holdout + 5 kat) |
 | 2026-12-22 | Koray CİHAN | Ödev 2 notebook'u bölüm 4-8 (holdout + 5 kat çıktılarıyla), Kaggle late submission (private 0,25061), ekran görüntüsü ve README güncellemesi |
+| 2026-12-22 | İbrahim BETBAŞI | Ödev 2 notebook'u bölüm 8 (sonuç, doğrulama-Kaggle farkı, sınırlılıklar) ve bölüm 6 tablosuna Hit@25 değerleri |
 
 ## Kaggle gönderim geçmişi
 
