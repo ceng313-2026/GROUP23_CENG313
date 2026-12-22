@@ -15,6 +15,9 @@ venv/
 # Notebooks
 .ipynb_checkpoints/
 
+# Model outputs (src/finetune.py)
+tmp_finetune/
+
 # Editors and OS files
 .vscode/
 .idea/

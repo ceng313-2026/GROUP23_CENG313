@@ -3,5 +3,5 @@ numpy>=1.26
 matplotlib>=3.8
 kaggle>=1.6
 scikit-learn
-sentence-transformers
+sentence-transformers[train]
 datasets
