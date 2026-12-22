@@ -88,13 +88,18 @@ içindeki bir iç doğrulama bölünmesinde seçildi; doğrulama seti seçimde k
 | Cümle gömmesi (Ödev 1) | 0,154 | 0,141 / 0,191 | 0,151 ± 0,014 |
 | Gömme + context | 0,173 | 0,164 / 0,197 | 0,173 ± 0,009 |
 | **Hibrit (alpha=0,9) + context** | **0,196** | 0,197 / 0,195 | **0,192 ± 0,008** |
+| **İnce ayarlı `bge-base-en-v1.5` + context** | **0,309** | 0,304 / 0,324 | **0,301 ± 0,017** |
 
 Hiçbir eğitim yapmadan Ödev 1'in en iyi skoru 0,154'ten 0,196'ya çıktı. 5 katlı değerlendirmede
 ardışık adımlar arasındaki fark, katlar arasındaki standart sapmadan büyük. 5 kat değerleri Ödev 2
 notebook'unda aynı katlar üzerinde yeniden hesaplandı. Ortalama Ödev 1 ile aynı, standart sapma ise
 farklı ortamda oluşan kat bölünmesi nedeniyle biraz farklı (0,011 yerine 0,014).
 
-**4. Gömme modelinin ince ayarı.** _Eklenecek (bölüm 4-7)._
+**4. Gömme modelinin ince ayarı.** `src/finetune.py` ile `BAAI/bge-base-en-v1.5` modeli `with_context=True` sorguları üzerinde `MultipleNegativesRankingLoss` kullanarak (5 epoch, batch size 32, lr `2e-5`) ince ayarlandı. Holdout MAP@25 **0,3090**'a (Hit@25 **%80,4**), 5 katlı ortalama ise **0,3006 ± 0,0166**'ya (Hit@25 **%80,7**) yükseldi. Eğitimde hiç görülmemiş etiketlerde bile 5 katlı ortalama **0,3021** oldu.
+
+**Ödev 2 Kaggle skoru (late submission):** Private MAP@25 **0,25061**, Public MAP@25 **0,27353** (Ödev 1'deki 0,14806'ya göre yaklaşık %69 artış).
+
+![Ödev 2 Kaggle late submission skoru](submissions/assignment2_late_submission.png)
 
 ## Sonuçlar
 
@@ -131,7 +136,7 @@ Doğrulama: 374 soru, 867 yanlış şık; bunların 224'ünün (%25,8) etiketi e
 - Popülerlik görülmeyen kavram yanılgılarının hiçbirini bulamıyor; metin modelleri tüm aday listesini sıraladığı için bulabiliyor.
 - Gömme modeli doğru etiketi satırların %45,9'unda ilk 25'e koyuyor ama genelde alt sıralarda. En büyük kazanç sıralamayı iyileştirmekten gelecek (Ödev 2).
 
-**Güncel Kaggle skoru (late submission):** Private MAP@25 **0,14806**, Public MAP@25 0,13422. Private skor doğrulama skoruna (0,154) ve beş katlı ortalamaya (0,151) çok yakın; doğrulama tasarımı gizli test setini iyi temsil ediyor.
+**Ödev 1 Kaggle skoru (late submission):** Private MAP@25 **0,14806**, Public MAP@25 0,13422. Private skor doğrulama skoruna (0,154) ve beş katlı ortalamaya (0,151) çok yakın; doğrulama tasarımı gizli test setini iyi temsil ediyor.
 
 ![Kaggle late submission skoru](submissions/assignment1_late_submission.png)
 
@@ -183,9 +188,11 @@ GROUP23_CENG313/
 | 2026-11-12 | Koray CİHAN | Kaggle late submission (private 0,14806); README ve notebook 6. bölüm skorlarla güncellendi |
 | 2026-12-16 | Koray CİHAN | Cümle gömmesi ince ayar modülü (`src/finetune.py`) |
 | 2026-12-16 | İbrahim BETBAŞI | Ödev 2 notebook'u, bölüm 0-3: hata analizi, `with_context` sorgu zenginleştirme, `HybridBaseline` ve ablation (holdout + 5 kat) |
+| 2026-12-22 | Koray CİHAN | Ödev 2 notebook'u bölüm 4-8 (holdout + 5 kat çıktılarıyla), Kaggle late submission (private 0,25061), ekran görüntüsü ve README güncellemesi |
 
 ## Kaggle gönderim geçmişi
 
 | Tarih | Üye | Model | Public skor | Private skor | Not |
 |---|---|---|---|---|---|
 | 2026-11-12 | Koray CİHAN | Cümle gömmesi + kosinüs (`all-MiniLM-L6-v2`) | 0,13422 | 0,14806 | Late submission; internetsiz Kaggle notebook, `src/` ve model ağırlıkları Kaggle dataset olarak eklendi |
+| 2026-12-16 | Koray CİHAN | İnce ayarlı `BAAI/bge-base-en-v1.5` + context | 0,27353 | 0,25061 | Late submission; tüm veriyle 5 epoch ince ayarlı model ağırlıkları Kaggle dataset olarak eklendi |
