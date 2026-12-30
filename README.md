@@ -190,25 +190,3 @@ GROUP23_CENG313/
 ├── data/                            Not committed
 └── submissions/                     Kaggle score screenshots
 ```
-
-## Progress log
-
-| Date | Member | Work |
-|---|---|---|
-| 2026-11-09 | İbrahim BETBAŞI | Data loading, preprocessing, EDA and popularity baseline |
-| 2026-11-12 | İbrahim BETBAŞI | Notebook reorganized into the seven required sections; interpretation added after every plot |
-| 2026-11-12 | Koray CİHAN | MAP@25 metric, validation grouped by `QuestionId` and submission writer (`src/utils.py`) |
-| 2026-11-12 | Koray CİHAN | TF-IDF and sentence embedding baselines (`src/models.py`); model comparison, seen/unseen scores, 5-fold validation and sample predictions in notebook section 5.2 |
-| 2026-11-12 | Koray CİHAN | Kaggle late submission (private 0.14806); scores added to the README and notebook section 6 |
-| 2026-12-16 | Koray CİHAN | Fine-tuning module for the sentence embedding model (`src/finetune.py`) |
-| 2026-12-16 | İbrahim BETBAŞI | Assignment 2 notebook sections 0-3: error analysis, `with_context` query enrichment, `HybridBaseline` and ablation (holdout + 5-fold) |
-| 2026-12-22 | Koray CİHAN | Assignment 2 notebook sections 4-8 (with holdout and 5-fold outputs), Kaggle late submission (private 0.25061), screenshot and README update |
-| 2026-12-22 | İbrahim BETBAŞI | Assignment 2 notebook section 8 (conclusion, validation-Kaggle gap, limitations) and Hit@25 values in the section 6 table |
-| 2026-12-30 | İbrahim BETBAŞI | README rewritten in English |
-
-## Kaggle submission history
-
-| Date | Member | Model | Public score | Private score | Note |
-|---|---|---|---|---|---|
-| 2026-11-12 | Koray CİHAN | Sentence embedding + cosine (`all-MiniLM-L6-v2`) | 0.13422 | 0.14806 | Late submission; offline Kaggle notebook, `src/` and model weights added as Kaggle datasets |
-| 2026-12-16 | Koray CİHAN | Fine-tuned `BAAI/bge-base-en-v1.5` + context | 0.27353 | 0.25061 | Late submission; model fine-tuned for 5 epochs on all training data, weights added as a Kaggle dataset |
