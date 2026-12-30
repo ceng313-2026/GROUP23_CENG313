@@ -1,156 +1,160 @@
 # GROUP23_CENG313: Mining Misconceptions in Mathematics
 
-CENG313 Veri Bilimine Giriş dersi projesi. Proje, Kaggle yarışması
-[Eedi - Mining Misconceptions in Mathematics](https://www.kaggle.com/competitions/eedi-mining-misconceptions-in-mathematics)
-üzerine kuruludur.
+Course project for CENG313 Introduction to Data Science, based on the Kaggle competition
+[Eedi - Mining Misconceptions in Mathematics](https://www.kaggle.com/competitions/eedi-mining-misconceptions-in-mathematics).
 
-## Grup 23
+**Current Kaggle score (late submission):** private MAP@25 **0.25061**, public MAP@25 **0.27353**.
 
-| Ad Soyad | Öğrenci No | GitHub | Ödev 1'deki sorumluluk |
-|---|---|---|---|
-| İbrahim BETBAŞI | 23118080058 | [ibiqss](https://github.com/ibiqss) | Veri yükleme, ön işleme, keşifsel veri analizi, popülerlik baseline'ı |
-| Koray CİHAN | 23118080043 | [KorayCihan](https://github.com/KorayCihan) | Doğrulama ve metrik, metin tabanlı baseline'lar, Kaggle gönderimi |
+> The notebooks are written in Turkish; this README summarizes both assignments in English.
 
-## Yarışma
+## Group 23
 
-Her çoktan seçmeli matematik sorusunun bir doğru ve üç yanlış şıkkı vardır. Amaç, her
-yanlış şık için öğrencinin bu şıkkı seçmesine yol açmış olabilecek kavram yanılgısını
-(misconception) tahmin etmektir. Her yanlış şık için 2.587 aday arasından en olası 25
-tanesi sıralanır ve sonuç MAP@25 ile değerlendirilir.
+| Name | Student ID | GitHub | Assignment 1 | Assignment 2 |
+|---|---|---|---|---|
+| İbrahim BETBAŞI | 23118080058 | [ibiqss](https://github.com/ibiqss) | Data loading, preprocessing, EDA, popularity baseline | Error analysis, query enrichment, hybrid model, conclusion |
+| Koray CİHAN | 23118080043 | [KorayCihan](https://github.com/KorayCihan) | Validation and metric, text-based baselines, Kaggle submission | Fine-tuning, model comparison, Kaggle submission |
 
-## Veri seti
+## Competition
 
-Veri yarışma tarafından sağlanır ve Kaggle kuralları gereği bu repoya eklenmez
-(`data/` klasörü `.gitignore` içindedir).
+Each multiple-choice math question has one correct answer and three wrong answers (distractors).
+The goal is to predict, for each distractor, the misconception that could lead a student to
+choose it. For each distractor, the 25 most likely of 2,587 candidate misconceptions are ranked,
+and the ranking is scored with MAP@25.
 
-| Dosya | İçerik |
+## Dataset
+
+The data is provided by the competition and is not included in this repository because of the
+Kaggle rules (`data/` is listed in `.gitignore`).
+
+| File | Content |
 |---|---|
-| `train.csv` | Soru başına bir satır: soru metni, konu, construct, dört şık metni, doğru şık ve her yanlış şık için bir kavram yanılgısı kimliği |
-| `test.csv` | Etiketsiz aynı sütunlar (açık dosyada yalnızca 3 soru) |
-| `misconception_mapping.csv` | Aday listesi: `MisconceptionId` ve `MisconceptionName` |
-| `sample_submission.csv` | Beklenen gönderim formatı |
+| `train.csv` | One row per question: question text, subject, construct, four answer texts, the correct answer and a misconception ID for each distractor |
+| `test.csv` | Same columns without labels (the public file has only 3 questions) |
+| `misconception_mapping.csv` | Candidate list: `MisconceptionId` and `MisconceptionName` |
+| `sample_submission.csv` | Expected submission format |
 
-`src/data.py` soruları yanlış şık başına bir satıra çevirir. Modellerin kullandığı tablo:
+`src/data.py` reshapes the questions into one row per distractor. The models use this table:
 
-| Sütun | Anlamı |
+| Column | Meaning |
 |---|---|
-| `QuestionId` | Soru kimliği; doğrulamada gruplama için de kullanılır |
-| `Answer` | Yanlış şıkkın harfi (A-D) |
-| `QueryText` | Soru, doğru cevap ve yanlış cevabın birleştirilmiş metni |
-| `MisconceptionId` | Hedef etiket; etiketsiz satırlar varsayılan olarak çıkarılır |
+| `QuestionId` | Question ID; also used for grouping in validation |
+| `Answer` | Letter of the distractor (A-D) |
+| `QueryText` | Question, correct answer and incorrect answer joined into one text |
+| `MisconceptionId` | Target label; unlabeled rows are dropped by default |
 
-### Veriyi indirme
+### Downloading the data
 
-Önce Kaggle'da yarışma sayfasından kuralları kabul edin. Sonra veriyi iki yoldan biriyle alın:
+First accept the rules on the Kaggle competition page. Then get the data in one of two ways:
 
-- Yarışmanın **Data** sekmesinden **Download All** ile indirip CSV dosyalarını `data/` klasörüne çıkarın.
-- Ya da Kaggle API ile indirin:
+- Click **Download All** in the competition's **Data** tab and extract the CSV files into `data/`.
+- Or use the Kaggle API, then extract the downloaded zip file into `data/`:
 
 ```bash
 kaggle competitions download -c eedi-mining-misconceptions-in-mathematics -p data
 ```
 
-## Yaklaşım
+## Approach
 
-### Ödev 1: Keşifsel veri analizi ve baseline
+### Assignment 1: EDA and baseline
 
-Notebook, dersin istediği yedi bölümü izler: problem tanımı, veriye genel bakış, keşifsel
-veri analizi, ön işleme, baseline modeller, Kaggle gönderimi ve sonuç. Her grafiğin
-ardından yazılı bir yorum gelir.
+The notebook follows the seven sections required by the course: problem definition, data overview,
+exploratory data analysis, preprocessing, baseline models, Kaggle submission and conclusion.
+Every plot is followed by a written interpretation.
 
-| Baseline | Fikir |
+| Baseline | Idea |
 |---|---|
-| Popülerlik | Her satır için eğitimdeki en sık 25 kavram yanılgısını tahmin eder |
-| TF-IDF + kosinüs | Sorgu metni ve 2.587 aday adı TF-IDF vektörlerine çevrilir, adaylar kosinüs benzerliğine göre sıralanır |
-| Cümle gömmesi + kosinüs | Hazır `all-MiniLM-L6-v2` modeliyle sorgu ve adaylar anlam vektörlerine çevrilir, kosinüs benzerliğine göre sıralanır (ince ayar yok) |
+| Popularity | Predicts the 25 most frequent training misconceptions for every row |
+| TF-IDF + cosine | Turns the query and the 2,587 candidate names into TF-IDF vectors and ranks candidates by cosine similarity |
+| Sentence embedding + cosine | Encodes the query and candidates with the pretrained `all-MiniLM-L6-v2` model and ranks by cosine similarity (no fine-tuning) |
 
-**Doğrulama:** Soruların %20'si `QuestionId`'ye göre bütün olarak ayrılır (`random_state=42`); sonuçlar ayrıca 5 katlı `GroupKFold` ile kontrol edilir. Skor MAP@25'tir ve doğru etiketin eğitim kısmında görülüp görülmemesine göre ayrı raporlanır.
+**Validation:** 20% of the questions are held out, grouped by `QuestionId` (`random_state=42`). Results are also checked with 5-fold `GroupKFold`. The score is MAP@25, reported separately for labels that do (seen) and do not (unseen) appear in the training part.
 
-### Ödev 2: Önerilen çözüm
+### Assignment 2: Proposed solution
 
-Notebook: `assignment2_solution.ipynb`. Doğrulama Ödev 1 ile aynıdır (aynı holdout bölünmesi ve
-5 katlı `GroupKFold`), böylece tüm skorlar baseline'larla doğrudan karşılaştırılabilir.
+Notebook: `assignment2_solution.ipynb`. Validation is the same as in Assignment 1 (same holdout
+split and 5-fold `GroupKFold`), so the scores can be compared with the baselines.
 
-**1. Hata analizi.** Gömme baseline'ının hatalarını kırılımlara ayırdık:
-- En zor etiketler train'de **en sık** geçenler. 5 veya daha fazla kez geçen etiketlerde MAP@25 0,086, hiç görülmemişlerde 0,191. Bu etiketlerin adları kısa ve genel ("Rounds down instead of up" gibi) ve ortalama 7,4 farklı construct'ta kullanılıyorlar.
-- Konular arasındaki fark büyük (MAP@25 0,017 ile 0,330 arası). Sorgu uzunluğuyla skor arasında ise tutarlı bir ilişki yok.
-- TF-IDF, gömmenin kaçırdığı 63 satırı buluyor. Satırların %47'sinde ise iki model de doğru etiketi bulamıyor.
+**1. Error analysis.** We broke down the errors of the embedding baseline:
 
-**2. Sorgu zenginleştirme.** `to_long(..., with_context=True)` sorgunun başına konu (`SubjectName`)
-ve construct (`ConstructName`) adlarını ekler. Varsayılan değer Ödev 1 davranışını korur.
+- The hardest labels are the **most frequent** ones in training. MAP@25 is 0.086 for labels that appear 5 or more times and 0.191 for labels that never appear. The names of the frequent labels are short and generic (e.g. "Rounds down instead of up"), and they occur in 7.4 different constructs on average.
+- Scores differ widely between subjects (MAP@25 from 0.017 to 0.330). There is no consistent relationship between query length and score.
+- TF-IDF finds 63 rows that the embedding model misses. For 47% of the rows, neither model finds the correct label.
 
-**3. Hibrit model.** `HybridBaseline`, gömme ve TF-IDF skorlarını satır bazında z-skoruna çevirip
-ağırlıklı toplar: `alpha · gömme + (1 − alpha) · TF-IDF`. `alpha=0.9` yalnızca train
-içindeki bir iç doğrulama bölünmesinde seçildi; doğrulama seti seçimde kullanılmadı.
+**2. Query enrichment.** `to_long(..., with_context=True)` adds the subject (`SubjectName`) and
+construct (`ConstructName`) names to the beginning of the query. The default value keeps the
+Assignment 1 behavior.
 
-| Model | Doğrulama MAP@25 | Görülen / görülmeyen | 5 katlı ortalama |
-|---|---|---|---|
-| Cümle gömmesi (Ödev 1) | 0,154 | 0,141 / 0,191 | 0,151 ± 0,007 |
-| Gömme + context | 0,173 | 0,164 / 0,197 | 0,173 ± 0,008 |
-| **Hibrit (alpha=0,9) + context** | **0,196** | 0,196 / 0,195 | **0,192 ± 0,013** |
-| **İnce ayarlı `bge-base-en-v1.5` + context** | **0,309** | 0,304 / 0,324 | **0,301 ± 0,017** |
+**3. Hybrid model.** `HybridBaseline` converts the embedding and TF-IDF scores to row-wise z-scores
+and takes their weighted sum: `alpha · embedding + (1 − alpha) · TF-IDF`. `alpha=0.9` was chosen
+on an inner validation split of the training part only; the holdout set was not used for this choice.
 
-Hiçbir eğitim yapmadan Ödev 1'in en iyi skoru 0,154'ten 0,196'ya çıktı. 5 katlı değerlendirmede
-ardışık adımlar arasındaki fark, katlar arasındaki standart sapmadan büyük. 5 kat değerleri Ödev 2
-notebook'unda aynı katlar üzerinde yeniden hesaplandı. Ortalama Ödev 1 ile aynı, standart sapma ise
-farklı ortamda oluşan kat bölünmesi nedeniyle farklı (0,011 yerine 0,007).
+**4. Fine-tuning the embedding model.** `src/finetune.py` fine-tunes `BAAI/bge-base-en-v1.5` on the
+`with_context=True` queries with `MultipleNegativesRankingLoss` (5 epochs, batch size 32,
+learning rate `2e-5`).
 
-**4. Gömme modelinin ince ayarı.** `src/finetune.py` ile `BAAI/bge-base-en-v1.5` modeli `with_context=True` sorguları üzerinde `MultipleNegativesRankingLoss` kullanarak (5 epoch, batch size 32, lr `2e-5`) ince ayarlandı. Holdout MAP@25 **0,3090**'a (Hit@25 **%80,4**), 5 katlı ortalama ise **0,3006 ± 0,0166**'ya (Hit@25 **%80,7**) yükseldi. Eğitimde hiç görülmemiş etiketlerde bile 5 katlı ortalama **0,3021** oldu.
+## Results
 
-**Ödev 2 Kaggle skoru (late submission):** Private MAP@25 **0,25061**, Public MAP@25 **0,27353** (Ödev 1'deki 0,14806'ya göre yaklaşık %69 artış).
-Ödev 1'den farklı olarak private skor 5 katlı ortalamanın (0,301) belirgin biçimde altında kaldı.
-Bunun olası nedenleri notebook'un 8. bölümünde tartışılıyor.
+### Assignment 2 scores
 
-![Ödev 2 Kaggle late submission skoru](submissions/assignment2_late_submission.png)
-
-## Sonuçlar
-
-### Keşifsel veri analizi bulguları
-
-| Bulgu | Değer |
-|---|---|
-| Soru / yanlış şık | 1.869 / 5.607 |
-| Etiketli yanlış şık | 4.370 (%77,9) |
-| Aday kavram yanılgısı | 2.587 |
-| Train'de hiç geçmeyen aday | 983 (%38,0) |
-| Yalnızca bir kez geçen aday | 747 |
-| En sık 25 kavram yanılgısının etiket payı | %13,6 |
-| Ayrılan sorularda kalan eğitim verisinde olmayan etiketler | ortalama %26,2 |
-| LaTeX / görsel içeren sorular | %79,5 / %33,8 |
-| Ortalama kelime örtüşmesi, gerçek ve karıştırılmış çiftler | 0,081 ve 0,039 |
-
-Etiketler uzun kuyruklu ve adayların önemli bir kısmı eğitimde hiç geçmiyor. Bu yüzden görev,
-sıradan bir sınıflandırmadan çok sorgu metnini kavram yanılgısı metniyle eşleştirme problemi
-olarak ele alınmalı. Görseller yalnızca alt metin olarak bulunduğundan bazı yanlış şıklar
-metinden ayırt edilemiyor.
-
-### Baseline skorları
-
-| Model | Doğrulama MAP@25 | Görülen / görülmeyen | 5 katlı ortalama | Kaggle skoru (public / private) |
+| Model | Holdout MAP@25 | Seen / unseen | 5-fold mean ± std | Kaggle (public / private) |
 |---|---|---|---|---|
-| Popülerlik | 0,033 | 0,044 / 0,000 | 0,028 ± 0,004 | gönderilmedi |
-| TF-IDF + kosinüs | 0,103 | 0,095 / 0,123 | 0,108 ± 0,006 | gönderilmedi |
-| Cümle gömmesi + kosinüs | **0,154** | 0,141 / 0,191 | **0,151 ± 0,011** | 0,13422 / **0,14806** |
+| Sentence embedding (Assignment 1) | 0.154 | 0.141 / 0.191 | 0.151 ± 0.007 | 0.13422 / 0.14806 |
+| Embedding + context | 0.173 | 0.164 / 0.197 | 0.173 ± 0.008 | not submitted |
+| Hybrid (alpha=0.9) + context | 0.196 | 0.196 / 0.195 | 0.192 ± 0.013 | not submitted |
+| **Fine-tuned `bge-base-en-v1.5` + context** | **0.309** | 0.304 / 0.324 | **0.301 ± 0.017** | **0.27353 / 0.25061** |
 
-Doğrulama: 374 soru, 867 yanlış şık; bunların 224'ünün (%25,8) etiketi eğitim kısmında hiç yok.
+- Without any training, query enrichment and the hybrid model raised the best Assignment 1 holdout score from 0.154 to 0.196.
+- Fine-tuning gave the largest gain. Hit@25 reached 80.4% on the holdout set and 80.7% on average over 5 folds. The 5-fold mean for unseen labels is 0.302.
+- The private Kaggle score rose from 0.14806 to 0.25061 (about 69%). Unlike in Assignment 1, it is clearly below the 5-fold mean (0.301). Possible reasons are discussed in section 8 of the notebook.
+- The 5-fold values were recomputed in the Assignment 2 notebook. The mean of the embedding baseline matches Assignment 1, but its standard deviation differs (0.007 instead of 0.011) because the folds were split differently in a different environment.
 
-- En iyi baseline cümle gömmesi; popülerliğin yaklaşık 4,7, TF-IDF'in 1,5 katı skor alıyor.
-- Popülerlik görülmeyen kavram yanılgılarının hiçbirini bulamıyor; metin modelleri tüm aday listesini sıraladığı için bulabiliyor.
-- Gömme modeli doğru etiketi satırların %45,9'unda ilk 25'e koyuyor ama genelde alt sıralarda. En büyük kazanç sıralamayı iyileştirmekten gelecek (Ödev 2).
+![Assignment 2 Kaggle late submission score](submissions/assignment2_late_submission.png)
 
-**Ödev 1 Kaggle skoru (late submission):** Private MAP@25 **0,14806**, Public MAP@25 0,13422. Private skor doğrulama skoruna (0,154) ve beş katlı ortalamaya (0,151) çok yakın; doğrulama tasarımı gizli test setini iyi temsil ediyor.
+### Assignment 1 baseline scores
 
-![Kaggle late submission skoru](submissions/assignment1_late_submission.png)
+| Model | Holdout MAP@25 | Seen / unseen | 5-fold mean ± std | Kaggle (public / private) |
+|---|---|---|---|---|
+| Popularity | 0.033 | 0.044 / 0.000 | 0.028 ± 0.004 | not submitted |
+| TF-IDF + cosine | 0.103 | 0.095 / 0.123 | 0.108 ± 0.006 | not submitted |
+| **Sentence embedding + cosine** | **0.154** | 0.141 / 0.191 | **0.151 ± 0.011** | 0.13422 / **0.14806** |
 
-## Çalıştırma
+Holdout set: 374 questions, 867 distractors; the labels of 224 of them (25.8%) never appear in the training part.
+
+- The sentence embedding is the best baseline: about 4.7 times the popularity score and 1.5 times the TF-IDF score.
+- The popularity baseline cannot find any unseen misconception. The text models can, because they rank the full candidate list.
+- The embedding model puts the correct label in the top 25 for 45.9% of the rows, but usually at a low rank.
+- The private Kaggle score (0.148) is very close to the holdout score (0.154) and the 5-fold mean (0.151).
+
+![Assignment 1 Kaggle late submission score](submissions/assignment1_late_submission.png)
+
+### EDA findings
+
+| Finding | Value |
+|---|---|
+| Questions / distractors | 1,869 / 5,607 |
+| Labeled distractors | 4,370 (77.9%) |
+| Candidate misconceptions | 2,587 |
+| Candidates that never appear in training | 983 (38.0%) |
+| Candidates that appear only once | 747 |
+| Label share of the 25 most frequent misconceptions | 13.6% |
+| Held-out labels missing from the remaining training data | 26.2% on average |
+| Questions with LaTeX / images | 79.5% / 33.8% |
+| Mean word overlap, true and shuffled pairs | 0.081 and 0.039 |
+
+The labels are long-tailed, and many candidates never appear in training. The task is therefore
+better treated as matching a query text to a misconception text than as ordinary classification.
+Images are available only as alt text, so some distractors cannot be told apart from the text.
+
+## How to run
 
 ### Google Colab
 
-1. Kaggle'da yarışma kurallarını kabul edin.
-2. Colab'da **Secrets** paneline `KAGGLE_USERNAME` ve `KAGGLE_KEY` ekleyin.
-3. `assignment1_eda_baseline.ipynb` veya `assignment2_solution.ipynb` dosyasını Colab'da açıp tüm hücreleri çalıştırın. Notebook repoyu klonlar, paketleri kurar ve veriyi indirir.
+1. Accept the competition rules on Kaggle.
+2. Add `KAGGLE_USERNAME` and `KAGGLE_KEY` to the **Secrets** panel in Colab.
+3. For `assignment2_solution.ipynb`, select a GPU under **Runtime → Change runtime type** (needed for the fine-tuning in section 4).
+4. Open `assignment1_eda_baseline.ipynb` or `assignment2_solution.ipynb` in Colab and run all cells. The notebook clones the repository, installs the packages and downloads the data.
 
-### Yerel
+### Local
 
 ```bash
 git clone https://github.com/ceng313-2026/GROUP23_CENG313.git
@@ -158,44 +162,53 @@ cd GROUP23_CENG313
 pip install -r requirements.txt jupyter
 ```
 
-Veriyi `data/` klasörüne koyduktan sonra `assignment1_eda_baseline.ipynb` dosyasını açıp tüm hücreleri çalıştırın. Windows'ta `pip` bulunamazsa `python -m pip ...` ve `python -m notebook assignment1_eda_baseline.ipynb` kullanın. Cümle gömmesi modeli ilk çalıştırmada Hugging Face'ten indirilir (internet gerekir). `assignment2_solution.ipynb` dosyasının 4. bölümündeki ince ayar için GPU gerekir; Colab'da **Runtime → Change runtime type → GPU** seçin.
+Put the data in `data/`, then open either notebook and run all cells:
 
-## Repo yapısı
+```bash
+jupyter notebook assignment2_solution.ipynb
+```
+
+If `pip` or `jupyter` is not found on Windows, use `python -m pip ...` and `python -m notebook ...`.
+The embedding models are downloaded from Hugging Face on the first run, so an internet connection is
+needed. A GPU is recommended for section 4 of `assignment2_solution.ipynb`.
+
+## Repository structure
 
 ```text
 GROUP23_CENG313/
 ├── README.md
 ├── requirements.txt
 ├── .gitignore
-├── assignment1_eda_baseline.ipynb   Ödev 1: keşifsel veri analizi ve baseline
-├── assignment2_solution.ipynb       Ödev 2: hata analizi, sorgu zenginleştirme, hibrit model, ince ayar
+├── assignment1_eda_baseline.ipynb   Assignment 1: EDA and baseline
+├── assignment2_solution.ipynb       Assignment 2: error analysis, query enrichment, hybrid model, fine-tuning
 ├── src/
 │   ├── __init__.py
-│   ├── data.py                      Veri yükleme ve ön işleme (with_context dahil)
-│   ├── models.py                    Popülerlik, TF-IDF, cümle gömmesi ve hibrit model
-│   ├── finetune.py                  Cümle gömmesi modelinin ince ayarı
-│   └── utils.py                     Veri kalitesi, EDA ve hata analizi grafikleri, MAP@25, doğrulama ayrımı, submission
-├── data/                            Commit edilmez
-└── submissions/                     Kaggle skor ekran görüntüleri
+│   ├── data.py                      Data loading and preprocessing
+│   ├── models.py                    Popularity, TF-IDF, sentence embedding and hybrid models
+│   ├── finetune.py                  Fine-tuning of the sentence embedding model
+│   └── utils.py                     Data checks, plots, error analysis, MAP@25, validation splits, submission
+├── data/                            Not committed
+└── submissions/                     Kaggle score screenshots
 ```
 
-## İlerleme kaydı
+## Progress log
 
-| Tarih | Üye | Çalışma |
+| Date | Member | Work |
 |---|---|---|
-| 2026-11-09 | İbrahim BETBAŞI | Veri yükleme, ön işleme, keşifsel veri analizi ve popülerlik baseline'ı |
-| 2026-11-12 | İbrahim BETBAŞI | Notebook dersin yedi bölümlük yapısına göre düzenlendi; her grafiğe yorum eklendi |
-| 2026-11-12 | Koray CİHAN | MAP@25 metriği, `QuestionId`'ye göre gruplu doğrulama ve submission yazıcı (`src/utils.py`) |
-| 2026-11-12 | Koray CİHAN | TF-IDF ve cümle gömmesi baseline'ları (`src/models.py`); notebook 5.2: üç modelin karşılaştırması, görülen/görülmeyen skorlar, 5 katlı doğrulama ve örnek tahminler |
-| 2026-11-12 | Koray CİHAN | Kaggle late submission (private 0,14806); README ve notebook 6. bölüm skorlarla güncellendi |
-| 2026-12-16 | Koray CİHAN | Cümle gömmesi ince ayar modülü (`src/finetune.py`) |
-| 2026-12-16 | İbrahim BETBAŞI | Ödev 2 notebook'u, bölüm 0-3: hata analizi, `with_context` sorgu zenginleştirme, `HybridBaseline` ve ablation (holdout + 5 kat) |
-| 2026-12-22 | Koray CİHAN | Ödev 2 notebook'u bölüm 4-8 (holdout + 5 kat çıktılarıyla), Kaggle late submission (private 0,25061), ekran görüntüsü ve README güncellemesi |
-| 2026-12-22 | İbrahim BETBAŞI | Ödev 2 notebook'u bölüm 8 (sonuç, doğrulama-Kaggle farkı, sınırlılıklar) ve bölüm 6 tablosuna Hit@25 değerleri |
+| 2026-11-09 | İbrahim BETBAŞI | Data loading, preprocessing, EDA and popularity baseline |
+| 2026-11-12 | İbrahim BETBAŞI | Notebook reorganized into the seven required sections; interpretation added after every plot |
+| 2026-11-12 | Koray CİHAN | MAP@25 metric, validation grouped by `QuestionId` and submission writer (`src/utils.py`) |
+| 2026-11-12 | Koray CİHAN | TF-IDF and sentence embedding baselines (`src/models.py`); model comparison, seen/unseen scores, 5-fold validation and sample predictions in notebook section 5.2 |
+| 2026-11-12 | Koray CİHAN | Kaggle late submission (private 0.14806); scores added to the README and notebook section 6 |
+| 2026-12-16 | Koray CİHAN | Fine-tuning module for the sentence embedding model (`src/finetune.py`) |
+| 2026-12-16 | İbrahim BETBAŞI | Assignment 2 notebook sections 0-3: error analysis, `with_context` query enrichment, `HybridBaseline` and ablation (holdout + 5-fold) |
+| 2026-12-22 | Koray CİHAN | Assignment 2 notebook sections 4-8 (with holdout and 5-fold outputs), Kaggle late submission (private 0.25061), screenshot and README update |
+| 2026-12-22 | İbrahim BETBAŞI | Assignment 2 notebook section 8 (conclusion, validation-Kaggle gap, limitations) and Hit@25 values in the section 6 table |
+| 2026-12-30 | İbrahim BETBAŞI | README rewritten in English |
 
-## Kaggle gönderim geçmişi
+## Kaggle submission history
 
-| Tarih | Üye | Model | Public skor | Private skor | Not |
+| Date | Member | Model | Public score | Private score | Note |
 |---|---|---|---|---|---|
-| 2026-11-12 | Koray CİHAN | Cümle gömmesi + kosinüs (`all-MiniLM-L6-v2`) | 0,13422 | 0,14806 | Late submission; internetsiz Kaggle notebook, `src/` ve model ağırlıkları Kaggle dataset olarak eklendi |
-| 2026-12-16 | Koray CİHAN | İnce ayarlı `BAAI/bge-base-en-v1.5` + context | 0,27353 | 0,25061 | Late submission; tüm veriyle 5 epoch ince ayarlı model ağırlıkları Kaggle dataset olarak eklendi |
+| 2026-11-12 | Koray CİHAN | Sentence embedding + cosine (`all-MiniLM-L6-v2`) | 0.13422 | 0.14806 | Late submission; offline Kaggle notebook, `src/` and model weights added as Kaggle datasets |
+| 2026-12-16 | Koray CİHAN | Fine-tuned `BAAI/bge-base-en-v1.5` + context | 0.27353 | 0.25061 | Late submission; model fine-tuned for 5 epochs on all training data, weights added as a Kaggle dataset |
